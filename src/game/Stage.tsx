@@ -343,6 +343,10 @@ export function Stage({ mats }: { mats: TownMaterials }) {
         }
         return t
       },
+      /** Test hook: run the game rules forward by `sec` seconds of game time (60 Hz steps). */
+      advance(sec: number) {
+        for (let i = 0; i < Math.round(sec * 60); i++) update(1 / 60)
+      },
       paused: false,
     }
   }) // re-register every render so closures see the latest size

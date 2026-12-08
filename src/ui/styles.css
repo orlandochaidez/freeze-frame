@@ -742,7 +742,7 @@ canvas {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
   left: 12px;
-  right: 140px; /* clear the Arcade + settings buttons in the corner */
+  right: 156px; /* clear the Arcade + settings buttons in the corner */
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
