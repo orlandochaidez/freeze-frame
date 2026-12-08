@@ -1,0 +1,52 @@
+// High-quality hero screenshots: draw view, approach, impact (desktop 1280x720).
+const { open, sleep } = require('./harness.cjs')
+const F = require('./frames.cjs')
+const Q = process.argv[2] || 'high'
+const S = '/workspace/work/impact/shots/'
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
+;(async () => {
+  const { page, errors, close } = await open({ query: '?q=' + Q, viewport: { width: 1280, height: 720 } })
+  await F.installFrameCounter(page)
+  await F.waitFrames(page, 2)
+  await page.screenshot({ path: S + `hero_menu_${Q}.png`, timeout: 300000 })
+  log('menu shot')
+  await page.click('button:has-text("Play")')
+  await page.evaluate(() => (window.__ff.rt.warp = 10))
+  await F.waitPhase(page, 'draw')
+  await page.evaluate(() => (window.__ff.rt.warp = 1))
+  await F.settleCam(page)
+  const hit = await page.evaluate(() => window.__ff.rt.prediction.planeHit)
+  const world = []
+  for (let i = 0; i <= 12; i++) { const a = Math.PI * (1.15 + 0.7 * i / 12); world.push([hit[0] + Math.cos(a) * 2.6, hit[1] + 1.4 + Math.sin(a) * 2.2, hit[2]]) }
+  const pts = await F.projectStroke(page, world)
+  await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down()
+  for (const p of pts.slice(1)) await page.mouse.move(p[0], p[1], { steps: 3 })
+  await page.mouse.up()
+  await F.waitFrames(page, 4)
+  await page.screenshot({ path: S + `hero_draw_${Q}.png`, timeout: 300000 })
+  log('draw shot', JSON.stringify(await page.evaluate(() => window.__ff.useGame.getState().segmentCount)))
+  await page.click('button:has-text("Launch")')
+  await page.evaluate(() => (window.__ff.rt.warp = 8))
+  await page.waitForFunction(() => window.__ff.rt.visPos.z < -64, null, { timeout: 400000, polling: 200 })
+  await page.evaluate(() => (window.__ff.rt.warp = 0.02))
+  await F.waitFrames(page, 5)
+  await page.screenshot({ path: S + `hero_approach_${Q}.png`, timeout: 300000 })
+  log('approach shot', JSON.stringify(await page.evaluate(() => window.__ff.rt.visPos)))
+  await page.evaluate(() => (window.__ff.rt.warp = 2))
+  for (let k = 0; k < 600; k++) {
+    const st = await page.evaluate(() => { const r = window.__ff.rt; return { hit: r.firstBarrierHit, p: r.visPos.toArray().map(v => +v.toFixed(2)), ph: window.__ff.useGame.getState().phase, ts: r.timeScale, f: window.__frames, acc: r.acc } })
+    if (k % 10 === 0) log(JSON.stringify(st))
+    if (st.hit > 0 || st.ph === 'result') break
+    await sleep(500)
+  }
+  log('errs so far', errors.join(' | '))
+  await page.evaluate(() => (window.__ff.rt.warp = 0.05))
+  await F.waitFrames(page, 5)
+  await page.screenshot({ path: S + `hero_impact_${Q}.png`, timeout: 300000 })
+  log('impact shot')
+  await page.evaluate(() => (window.__ff.rt.warp = 8))
+  await F.waitPhase(page, 'result')
+  log('RESULT', JSON.stringify(await page.evaluate(() => window.__ff.useGame.getState().result)))
+  log('ERRORS:\n' + errors.join('\n'))
+  await close(); log('DONE')
+})().catch((e) => { console.error('FATAL', e); process.exit(1) })
