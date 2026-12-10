@@ -117,3 +117,30 @@ export function recordBest(id: string, score: number) {
   if (score > overall) localStorage.setItem('ff_best', String(score))
   return score > prev
 }
+
+// Progression: a challenge unlocks once the one before it has been cleared.
+// A saved best on a challenge also counts as cleared (players from before
+// progression existed keep what they have already beaten).
+const CLEARED_KEY = 'ff3d_cleared'
+function clearedSet(): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLEARED_KEY) || '[]')
+    return new Set(Array.isArray(v) ? v : [])
+  } catch {
+    return new Set()
+  }
+}
+export function isCleared(id: string) {
+  return clearedSet().has(id) || bestFor(id) > 0
+}
+export function markCleared(id: string) {
+  const s = clearedSet()
+  if (s.has(id)) return
+  s.add(id)
+  localStorage.setItem(CLEARED_KEY, JSON.stringify([...s]))
+}
+export function isUnlocked(id: string) {
+  const i = CHALLENGES.findIndex((c) => c.id === id)
+  if (i <= 0) return true
+  return isCleared(id) || isCleared(CHALLENGES[i - 1].id)
+}

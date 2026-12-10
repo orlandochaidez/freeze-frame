@@ -6,16 +6,28 @@ import { RAMP_LIP } from '../levels/level1'
 export type LaunchParams = {
   targetSpeed: number // m/s at the lip
   windX: number // lateral acceleration while airborne (m/s^2)
+  gustAmp?: number // extra lateral wind that swings +/- this much (m/s^2)
+  gustPeriod?: number // seconds per full gust cycle
+  gravity?: number // effective gravity while airborne (m/s^2, default 9.81)
+}
+
+export const EARTH_G = 9.81
+
+/** Wind (incl. gusts and low-gravity lift) at `t` seconds after leaving the lip. */
+export function windAt(p: LaunchParams, t: number) {
+  const gust = p.gustAmp && p.gustPeriod ? p.gustAmp * Math.sin((2 * Math.PI * t) / p.gustPeriod) : 0
+  return { x: p.windX + gust, y: p.gravity != null ? EARTH_G - p.gravity : 0, z: 0 }
 }
 
 export type AutopilotState = {
   launched: boolean
   landedAfterLaunch: boolean
   airTime: number
+  flightT: number // seconds since leaving the lip
 }
 
 export function newAutopilotState(): AutopilotState {
-  return { launched: false, landedAfterLaunch: false, airTime: 0 }
+  return { launched: false, landedAfterLaunch: false, airTime: 0, flightT: 0 }
 }
 
 export function autopilotStep(car: CarSim, p: LaunchParams, st: AutopilotState, dt: number) {
@@ -24,7 +36,8 @@ export function autopilotStep(car: CarSim, p: LaunchParams, st: AutopilotState, 
   const fwd = rotate(q, { x: 1, y: 0, z: 0 })
   if (!st.launched && pos.z < RAMP_LIP.z - 0.3) {
     st.launched = true
-    car.wind = { x: p.windX, z: 0 }
+    st.flightT = 0
+    car.wind = windAt(p, 0)
   }
   if (!st.launched) {
     const v = car.forwardSpeed()
@@ -36,6 +49,8 @@ export function autopilotStep(car: CarSim, p: LaunchParams, st: AutopilotState, 
     car.controls.steer = Math.max(-1, Math.min(1, steer))
     car.controls.handbrake = false
   } else {
+    st.flightT += dt
+    car.wind = windAt(p, st.flightT)
     car.controls.throttle = 0
     car.controls.steer = 0
     if (!car.anyContact()) st.airTime += dt

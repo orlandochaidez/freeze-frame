@@ -6,8 +6,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import { useGame } from '../game/store'
+import { segmentCap } from '../game/challenges'
 import { rt } from '../game/runtime'
-import { BUILD_PLANE, BARRIER } from '../levels/level1'
+import { BUILD_PLANE } from '../levels/level1'
 import { P2, insidePlane, buildStroke, chainLength } from './barrierBuild'
 import { audio } from '../effects/audio'
 
@@ -72,7 +73,7 @@ export function DrawPlane() {
       if (!canDraw() || (e.pointerType === 'mouse' && e.button !== 0)) return
       const p = toPlane(e)
       if (!p) return
-      if (inkLeft() <= 0.3 || useGame.getState().segmentCount >= BARRIER.maxSegments) {
+      if (inkLeft() <= 0.3 || useGame.getState().segmentCount >= segmentCap(useGame.getState().challenge())) {
         useGame.getState().showToast('Out of barrier', 'Clear it to redraw', '#ff3b6b')
         return
       }
@@ -98,7 +99,7 @@ export function DrawPlane() {
       if (!drawing.current) return
       drawing.current = false
       const s = useGame.getState()
-      const stroke = buildStroke(raw.current, s.challenge().ink - s.inkUsed, BARRIER.maxSegments - s.segmentCount)
+      const stroke = buildStroke(raw.current, s.challenge().ink - s.inkUsed, segmentCap(s.challenge()) - s.segmentCount)
       raw.current = []
       setLive([])
       if (!stroke) return

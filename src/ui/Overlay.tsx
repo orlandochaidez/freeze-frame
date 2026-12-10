@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useGame, bestFor, CameraMode, Quality } from '../game/store'
-import { CHALLENGES } from '../game/challenges'
+import { useGame, bestFor, isUnlocked, isCleared, CameraMode, Quality } from '../game/store'
+import { CHALLENGES, challengeById, segmentCap } from '../game/challenges'
 import { actions } from '../game/actions'
 import { rt } from '../game/runtime'
 import { audio } from '../effects/audio'
 import { GRADE_COLORS } from '../game/scoring'
 import { shareCard } from '../game/share'
 import { PAINTS } from '../vehicles/CarModel'
-import { BARRIER } from '../levels/level1'
 
 const isTouch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
@@ -48,8 +47,16 @@ function Loading() {
 }
 
 function MainMenu() {
-  const selected = useGame((s) => s.challengeId)
+  const storeSel = useGame((s) => s.challengeId)
   const set = useGame((s) => s.set)
+  // never leave a locked challenge selected (e.g. after storage was cleared)
+  const selected = isUnlocked(storeSel) ? storeSel : CHALLENGES[0].id
+  const sel = challengeById(selected)
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    listRef.current?.querySelector('.ch.on')?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  const doneCount = CHALLENGES.filter((c) => isCleared(c.id)).length
   return (
     <div className="menu">
       <div className="menu-card glass">
@@ -58,23 +65,46 @@ function MainMenu() {
           Freeze <span>Frame</span>
         </h1>
         <div className="tagline">CAN YOU STOP THIS?</div>
-        <p className="muted">Draw a barrier in the air, launch the car off the ramp, and stop it before the finish line. Real rigid-body physics, no canned crashes.</p>
-        <div className="challenges">
+        <p className="muted intro">Draw a barrier in the air, launch the car off the ramp, and stop it before the finish line. Real rigid-body physics, no canned crashes.</p>
+        <div className="chhead">
+          <span>Levels</span>
+          <span>
+            {doneCount}/{CHALLENGES.length} cleared
+          </span>
+        </div>
+        <div className="challenges" ref={listRef}>
           {CHALLENGES.map((c, i) => {
             const best = bestFor(c.id)
+            const open = isUnlocked(c.id)
             return (
-              <button key={c.id} className={'ch ' + (selected === c.id ? 'on' : '')} onClick={() => (audio.unlock(), audio.click(), set({ challengeId: c.id }))}>
+              <button
+                key={c.id}
+                className={'ch ' + (selected === c.id ? 'on ' : '') + (open ? '' : 'locked')}
+                disabled={!open}
+                aria-disabled={!open}
+                title={open ? c.blurb : `Clear ${CHALLENGES[i - 1].name} to unlock`}
+                onClick={() => open && (audio.unlock(), audio.click(), set({ challengeId: c.id }))}
+              >
                 <b>
-                  {i + 1}. {c.name}
+                  <i className="num">{i + 1}</i> {c.name}
+                  {!open && <LockIcon />}
                 </b>
-                <span>{Math.round(c.targetSpeed * 3.6)} km/h · {c.ink} m barrier</span>
-                {best > 0 && <em>Best {best.toLocaleString()}</em>}
+                <span>{open ? `${Math.round(c.targetSpeed * 3.6)} km/h · ${c.ink} m` : `Clear ${i} to unlock`}</span>
+                {open && (c.tag || best > 0) && (
+                  <span className="meta">
+                    {c.tag && <i className="tag">{c.tag}</i>}
+                    {best > 0 && <em>★ {best.toLocaleString()}</em>}
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
-        <button className="btn primary big" onClick={() => actions.play()}>
-          Play
+        <p className="chblurb">
+          <b>{sel.name}.</b> {sel.blurb}
+        </p>
+        <button className="btn primary big" onClick={() => isUnlocked(selected) && actions.play(selected)}>
+          Play {sel.name}
         </button>
         <div className="row2">
           <button className="btn" onClick={() => actions.freeDrive()}>
@@ -171,7 +201,7 @@ function Hud() {
                 <i style={{ width: `${(inkLeft / ch.ink) * 100}%` }} />
               </div>
               <span>
-                {inkLeft.toFixed(1)} m left · {segs}/{BARRIER.maxSegments} pcs
+                {inkLeft.toFixed(1)} m left · {segs}/{segmentCap(ch)} pcs
               </span>
             </div>
             <button className="btn" onClick={() => actions.clear()} disabled={segs === 0}>
@@ -433,6 +463,14 @@ function GearIcon() {
     <svg {...sv}>
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+    </svg>
+  )
+}
+function LockIcon() {
+  return (
+    <svg {...sv} width={13} height={13} className="lock" aria-label="Locked">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 018 0v4" />
     </svg>
   )
 }

@@ -7,7 +7,7 @@ export function gradeRun(ch: Challenge, success: boolean, inkUsed: number, impac
   if (!success) return { success, grade: 'MISS', score: 0, inkUsed, impactSpeed: impactKmh, stopZ, reason }
   const frac = Math.min(1, inkUsed / ch.ink)
   const grade: Result['grade'] = frac <= 0.35 ? 'PERFECT!' : frac <= 0.6 ? 'GREAT' : 'GOOD'
-  const mult = ch.id === 'first-flight' ? 1 : ch.id === 'hot-lap' ? 1.5 : 2
+  const mult = ch.mult
   const base = 500 + Math.round(500 * (1 - frac))
   const streakBonus = Math.min(streak, 5) * 100
   return { success, grade, score: Math.round((base + streakBonus) * mult), inkUsed, impactSpeed: impactKmh, stopZ, reason }

@@ -1,6 +1,6 @@
 // High-level game actions used by the UI. They flip the challenge state in
 // the store; GameLoop reacts to phase changes and resets the simulation.
-import { useGame } from './store'
+import { useGame, isUnlocked } from './store'
 import { rt } from './runtime'
 import { audio } from '../effects/audio'
 import { CAR_START, CAR_START_YAW } from '../levels/level1'
@@ -34,7 +34,8 @@ export const actions = {
     audio.unlock()
     audio.click()
     const s = useGame.getState()
-    s.startChallenge(id ?? s.challengeId)
+    const target = id ?? s.challengeId
+    s.startChallenge(isUnlocked(target) ? target : 'first-flight')
     resetRun()
     resetCar()
   },

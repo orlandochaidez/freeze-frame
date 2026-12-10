@@ -31,7 +31,22 @@ Debug: add `?dev` to show the FPS meter, and `?q=low|medium|high` to force a gra
 3. **Launch**: the car floors it down the viaduct, holds the target speed and jumps.
 4. **Result**: stop it before the pink finish line. The less barrier you used, the better the grade. Then use **Retry** (same barrier), **Redraw**, **Replay** (0.35× slow motion from recorded sim data), **Share** or **Next challenge**.
 
-Challenges, all on the one level: **First Flight** (107 km/h, 16 m of barrier, full arc shown), **Hot Lap** (135 km/h, 10 m, arc partly hidden) and **Crosswind** (121 km/h, 12 m, sideways gust in the air, only the start of the arc shown).
+Ten challenges, all on the one level. Each one unlocks after you clear the one before it (cleared levels are kept in `localStorage` under `ff3d_cleared`; a saved `ff3d_best_*` also counts as cleared). The score multiplier rises with difficulty.
+
+| # | Challenge | Launch | Wind | Barrier | Special rule | Score × |
+|---|---|---|---|---|---|---|
+| 1 | **First Flight** | 107 km/h | none | 16 m | full arc shown | 1 |
+| 2 | **Hot Lap** | 135 km/h | none | 10 m | arc partly hidden | 1.5 |
+| 3 | **Crosswind** | 121 km/h | 5.5 m/s² → | 12 m | only the start of the arc shown | 2 |
+| 4 | **Offshore** | 113 km/h | 6.5 m/s² ← | 11 m | mirrored crosswind | 2.5 |
+| 5 | **Moon Jump** | 68 km/h | none | 12 m | gravity 4 m/s² while airborne | 3 |
+| 6 | **Scrap Metal** | 126 km/h | none | 10 m | max 3 barrier pieces | 3.5 |
+| 7 | **Gusty Harbor** | 119 km/h | gusts ±9 m/s² (1.6 s cycle) | 10 m | wind swings left and right | 4 |
+| 8 | **Redline** | 151 km/h | none | 8 m | top speed | 5 |
+| 9 | **Mistral** | 133 km/h | 8 m/s² → plus ±4 gusts | 9 m | max 6 pieces, 10% preview | 6 |
+| 10 | **Zero-G Storm** | 108 km/h | 4 m/s² ← plus ±6 gusts | 9 m | gravity 4.5 m/s², max 5 pieces, 8% preview | 8 |
+
+Per-challenge knobs live in `src/game/challenges.ts`: `targetSpeed`, `windX`, `gust` (amp/period), `gravity` (applied as lift while the car is airborne and touching nothing), `previewFraction`, `ink`, `maxSegments` and `mult`. The predictor and the autopilot share `launchParams()`, so the preview arc includes gusts and low gravity.
 
 **Free drive** (from the menu): WASD or arrow keys, Space for the handbrake, R to reset. Touch devices get on-screen pads.
 
@@ -79,7 +94,7 @@ The pixel ratio also adapts on its own (drei `PerformanceMonitor`). The shadow f
 ## Testing
 
 Automated checks live in `tools/` (Playwright + headless Chromium with SwiftShader WebGL):
-`run.cjs` (mouse draw → launch → success, 3 retries, replay, no-barrier fail), `touch.cjs` (390×844 touch emulation),
+`run.cjs` (mouse draw → launch → success, 3 retries, replay, no-barrier fail), `levels.cjs` (all ten levels in unlock order from a fresh profile: barrier on the predicted crossing → launch → success), `levels.ts` (headless Node check that each level fails with no barrier and stops with a flat bar within its ink/piece caps), `menushot.cjs` / `levelshot.cjs` (screenshots), `touch.cjs` (390×844 touch emulation),
 `hero.cjs` / `car.cjs` (screenshots), `simtest.ts` / `barrier.ts` (headless Node physics checks with Rapier).
 Software GL runs at about 1 to 5 FPS, so the tests use `rt.warp` to run more fixed steps per frame. That does not change the physics results.
 

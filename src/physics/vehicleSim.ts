@@ -53,7 +53,7 @@ export class CarSim {
   controller: RAPIER_NS.DynamicRayCastVehicleController
   colliders: RAPIER_NS.Collider[] = []
   controls: CarControls = { throttle: 0, brake: 0, steer: 0, handbrake: false }
-  wind = { x: 0, z: 0 } // world-space acceleration applied while airborne (m/s^2)
+  wind = { x: 0, y: 0, z: 0 } // world-space acceleration applied while airborne (m/s^2); y > 0 is 'lift' for low-gravity levels
   private steerSmoothed = 0
 
   constructor(R: RapierModule, world: World, pos: { x: number; y: number; z: number }, yaw: number) {
@@ -127,8 +127,10 @@ export class CarSim {
     }
     // Rapier forces persist until reset, so reset every step and re-apply
     this.body.resetForces(false)
-    if ((this.wind.x || this.wind.z) && !this.anyContact()) {
-      this.body.addForce({ x: this.wind.x * s.mass, y: 0, z: this.wind.z * s.mass }, true)
+    if ((this.wind.x || this.wind.y || this.wind.z) && !this.anyContact()) {
+      // low-gravity lift only while the chassis is truly free (not resting on a barrier or the ground)
+      const lift = this.wind.y && !this.touching(() => true) ? this.wind.y : 0
+      this.body.addForce({ x: this.wind.x * s.mass, y: lift * s.mass, z: this.wind.z * s.mass }, true)
     }
     c.updateVehicle(dt)
   }
@@ -182,7 +184,7 @@ export class CarSim {
     b.resetTorques(true)
     this.controls = { throttle: 0, brake: 0, steer: 0, handbrake: false }
     this.steerSmoothed = 0
-    this.wind = { x: 0, z: 0 }
+    this.wind = { x: 0, y: 0, z: 0 }
     for (let i = 0; i < 4; i++) {
       this.controller.setWheelEngineForce(i, 0)
       this.controller.setWheelBrake(i, 0)

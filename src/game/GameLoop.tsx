@@ -10,8 +10,8 @@ import { autopilotStep, newAutopilotState, AutopilotState } from '../physics/aut
 import { predictFlight, PHYSICS_DT } from '../physics/predict'
 import { CAR_START, CAR_START_YAW, BUILD_PLANE, FINISH_Z, RAMP_LIP } from '../levels/level1'
 import { rt, emit } from './runtime'
-import { useGame, recordBest } from './store'
-import { challengeById } from './challenges'
+import { useGame, recordBest, markCleared } from './store'
+import { challengeById, launchParams } from './challenges'
 import { gradeRun } from './scoring'
 import { resetCar, resetRun } from './actions'
 import { audio } from '../effects/audio'
@@ -46,7 +46,7 @@ export function GameLoop() {
     const ch = challengeById(challengeId)
     const key = ch.id
     if (rt.predictionKey === key) return
-    rt.prediction = predictFlight(rapier, { targetSpeed: ch.targetSpeed, windX: ch.windX })
+    rt.prediction = predictFlight(rapier, launchParams(ch))
     rt.predictionKey = key
     useGame.setState({ barrierVersion: useGame.getState().barrierVersion + 1 })
   }, [challengeId, rapier])
@@ -110,7 +110,7 @@ export function GameLoop() {
       // ----- controls -----
       if (phase === 'launch' || phase === 'flight' || phase === 'result') {
         const ch = challengeById(g.challengeId)
-        autopilotStep(car, { targetSpeed: ch.targetSpeed, windX: ch.windX }, ap.current, PHYSICS_DT)
+        autopilotStep(car, launchParams(ch), ap.current, PHYSICS_DT)
       } else if (phase === 'free') {
         car.controls.throttle = rt.drive.throttle
         car.controls.brake = rt.drive.brake
@@ -251,6 +251,7 @@ export function GameLoop() {
     const p = rt.car!.body.translation()
     const r = gradeRun(ch, pr.success, g.inkUsed, Math.round(rt.impactSpeed), p.z, pr.reason, g.streak)
     const newBest = r.score > 0 ? recordBest(ch.id, r.score) : false
+    if (pr.success) markCleared(ch.id)
     useGame.setState({ phase: 'result', result: { ...r, newBest }, streak, hasReplay: rt.recording.length > 30 })
     if (pr.success) audio.success(r.grade === 'PERFECT!')
     else audio.fail()
