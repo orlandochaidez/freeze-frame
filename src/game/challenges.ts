@@ -23,7 +23,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'first-flight',
     name: 'First Flight',
-    blurb: 'A clean launch at 107 km/h. Follow the arc and stop it before the finish line.',
+    blurb: 'A clean launch at 67 mph. Follow the arc and stop it before the finish line.',
     targetSpeed: 29.8,
     windX: 0,
     previewFraction: 1,
@@ -33,7 +33,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'hot-lap',
     name: 'Hot Lap',
-    blurb: 'Faster launch at 135 km/h and only 10 m of barrier. The car hits harder and flies higher.',
+    blurb: 'Faster launch at 84 mph and only 33 ft of barrier. The car hits harder and flies higher.',
     targetSpeed: 37.6,
     windX: 0,
     previewFraction: 0.55,
@@ -76,7 +76,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'scrap-metal',
     name: 'Scrap Metal',
-    blurb: 'The yard only has three steel beams left. Make every piece count at 126 km/h.',
+    blurb: 'The yard only has three steel beams left. Make every piece count at 78 mph.',
     targetSpeed: 35,
     windX: 0,
     previewFraction: 0.4,
@@ -100,7 +100,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'redline',
     name: 'Redline',
-    blurb: 'Pinned at 151 km/h. It arrives high and fast, and you get 8 m of barrier to catch it.',
+    blurb: 'Pinned at 94 mph. It arrives high and fast, and you get 26 ft of barrier to catch it.',
     targetSpeed: 42,
     windX: 0,
     previewFraction: 0.25,
@@ -149,3 +149,9 @@ export function launchParams(ch: Challenge): LaunchParams {
 export function segmentCap(ch: Challenge) {
   return ch.maxSegments ?? BARRIER.maxSegments
 }
+
+// Display units ("freedom units"). Physics stays metric internally.
+export const MPH_PER_MS = 2.23694
+export const FT_PER_M = 3.28084
+export const kmhToMph = (k: number) => Math.round(k * 0.621371)
+export const mToFt = (m: number) => m * FT_PER_M

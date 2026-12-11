@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame, bestFor, isUnlocked, isCleared, CameraMode, Quality } from '../game/store'
-import { CHALLENGES, challengeById, segmentCap } from '../game/challenges'
+import { MPH_PER_MS, mToFt, kmhToMph, CHALLENGES, challengeById, segmentCap } from '../game/challenges'
 import { actions } from '../game/actions'
 import { rt } from '../game/runtime'
 import { audio } from '../effects/audio'
@@ -89,7 +89,7 @@ function MainMenu() {
                   <i className="num">{i + 1}</i> {c.name}
                   {!open && <LockIcon />}
                 </b>
-                <span>{open ? `${Math.round(c.targetSpeed * 3.6)} km/h · ${c.ink} m` : `Clear ${i} to unlock`}</span>
+                <span>{open ? `${Math.round(c.targetSpeed * MPH_PER_MS)} mph · ${Math.round(mToFt(c.ink))} ft` : `Clear ${i} to unlock`}</span>
                 {open && (c.tag || best > 0) && (
                   <span className="meta">
                     {c.tag && <i className="tag">{c.tag}</i>}
@@ -201,7 +201,7 @@ function Hud() {
                 <i style={{ width: `${(inkLeft / ch.ink) * 100}%` }} />
               </div>
               <span>
-                {inkLeft.toFixed(1)} m left · {segs}/{segmentCap(ch)} pcs
+                {Math.round(mToFt(inkLeft))} ft left · {segs}/{segmentCap(ch)} pcs
               </span>
             </div>
             <button className="btn" onClick={() => actions.clear()} disabled={segs === 0}>
@@ -216,8 +216,8 @@ function Hud() {
 
       {(phase === 'launch' || phase === 'flight') && (
         <div className="speedo">
-          <b>{kmh}</b>
-          <span>km/h</span>
+          <b>{kmhToMph(kmh)}</b>
+          <span>mph</span>
           {slowmo && <em className="slow">SLOW-MO</em>}
         </div>
       )}
@@ -273,11 +273,11 @@ function ResultPanel() {
             <span>score</span>
           </div>
           <div>
-            <b>{res.inkUsed.toFixed(1)} m</b>
+            <b>{Math.round(mToFt(res.inkUsed))} ft</b>
             <span>barrier used</span>
           </div>
           <div>
-            <b>{res.impactSpeed ? res.impactSpeed + ' km/h' : '—'}</b>
+            <b>{res.impactSpeed ? kmhToMph(res.impactSpeed) + ' mph' : '—'}</b>
             <span>impact speed</span>
           </div>
         </div>

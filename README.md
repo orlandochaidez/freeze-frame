@@ -97,11 +97,3 @@ Automated checks live in `tools/` (Playwright + headless Chromium with SwiftShad
 `run.cjs` (mouse draw → launch → success, 3 retries, replay, no-barrier fail), `levels.cjs` (all ten levels in unlock order from a fresh profile: barrier on the predicted crossing → launch → success), `levels.ts` (headless Node check that each level fails with no barrier and stops with a flat bar within its ink/piece caps), `menushot.cjs` / `levelshot.cjs` (screenshots), `touch.cjs` (390×844 touch emulation),
 `hero.cjs` / `car.cjs` (screenshots), `simtest.ts` / `barrier.ts` (headless Node physics checks with Rapier).
 Software GL runs at about 1 to 5 FPS, so the tests use `rt.warp` to run more fixed steps per frame. That does not change the physics results.
-
-## Screenshots (High preset, captured in headless Chromium with software WebGL)
-
-| Draw | Chase cam | Impact (slow-mo) |
-|---|---|---|
-| ![draw](docs/hq_draw.jpg) | ![chase](docs/hq_chase.jpg) | ![impact](docs/hq_impact.jpg) |
-
-Mobile (390×844): ![mobile](docs/mobile_draw.jpg)
